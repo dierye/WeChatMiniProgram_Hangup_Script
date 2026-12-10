@@ -23,7 +23,20 @@
 
 ## examples
 - 存储自定义小程序脚本，个人做了**数独趣味闯关**、**肥鹅健身房**、 **侠客梦**，具体小程序脚本功能描述查看各个文件夹内部README.md
+- 另附**活动预约报名工具**（`examples/Booking`）：面向“活动预约报名”的分步工具——界面内逐步骤「录点」自动记录并保存坐标（`coords.json`，下次启动自动回填）、可从任意步骤开始执行、可勾选跳过某界面、顶部带手机号输入框、默认「演练模式」在提交前停下不真正报名；并支持多显示器（扩展屏）定位。详见 `examples/Booking/README.md`。
 
+
+## 环境与依赖
+- 已在 **Python 3.12** 上验证可用。
+- 安装依赖（国内可用清华源）：
+
+```bash
+pip install pyautogui opencv-python pywin32 pynput -i https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+- **注意**：不要安装旧版 `opencv-python==4.5.1.48`。该版本没有 Python 3.12 预编译包，会触发源码编译，并因 3.12 已移除 `distutils` 而报 `ModuleNotFoundError: No module named 'distutils'`；直接安装新版 `opencv-python`（pip 会自动匹配当前 Python 的预编译 wheel）即可。
+- 监听 `ESC` 停止进程依赖 `pynput`；鼠标控制、截图依赖 `pyautogui`、`Pillow`；窗口坐标相关依赖 `pywin32`。
+- 多显示器环境下，`examples/Booking` 已使用整虚拟桌面定位，扩展屏（含负坐标）也能正常定位与点击。
 
 ## 打包exe文件步骤
 - 完成自定义脚本后可保存为exe文件，方便往后多次调用，省去打开IDE并运行的步骤
