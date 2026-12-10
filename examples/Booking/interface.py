@@ -14,6 +14,7 @@ import os
 import sys
 import json
 import time
+from datetime import datetime, timedelta
 
 import tkinter as tk
 import numpy as np
@@ -162,6 +163,40 @@ class Interface(InterfaceBase):
         self.dry_var = tk.BooleanVar(value=self.config.dry_run)
         tk.Checkbutton(self.root, text='演练模式(走到提交前停下，不真正报名)',
                        variable=self.dry_var, bg='#efefef').pack()
+
+        # 定时预约（卡点自动报名）——可视化时间选择：年月日 时分秒
+        now = datetime.now()
+        self.spin = {}
+
+        self.tf = tk.Frame(self.root, bg='#efefef')
+        self.tf.pack(pady=6)
+
+        def add_spin(name, from_, to, value, width=3):
+            v = tk.StringVar(value=str(value))
+            tk.Spinbox(self.tf, from_=from_, to=to, textvariable=v, width=width,
+                       wrap=True, justify='center').pack(side='left', padx=1)
+            self.spin[name] = v
+
+        tk.Label(self.tf, text='预约时间:', bg='#efefef').pack(side='left')
+        add_spin('year', 2024, 2099, now.year, 5)
+        tk.Label(self.tf, text='-', bg='#efefef').pack(side='left')
+        add_spin('month', 1, 12, now.month)
+        tk.Label(self.tf, text='-', bg='#efefef').pack(side='left')
+        add_spin('day', 1, 31, now.day)
+        tk.Label(self.tf, text=' ', bg='#efefef').pack(side='left')
+        add_spin('hour', 0, 23, now.hour)
+        tk.Label(self.tf, text=':', bg='#efefef').pack(side='left')
+        add_spin('minute', 0, 59, now.minute)
+        tk.Label(self.tf, text=':', bg='#efefef').pack(side='left')
+        add_spin('second', 0, 59, now.second)
+
+        tf2 = tk.Frame(self.root, bg='#efefef')
+        tf2.pack(pady=2)
+        tk.Button(tf2, text='现在', width=6, command=self._set_now).pack(side='left', padx=2)
+        tk.Button(tf2, text='+1分钟', width=7, command=lambda: self._shift(60)).pack(side='left', padx=2)
+        tk.Button(tf2, text='+5分钟', width=7, command=lambda: self._shift(300)).pack(side='left', padx=2)
+        tk.Button(tf2, text='定时预约报名', width=12,
+                  command=lambda: self.start_thread(self.wrapper, self.scheduled_booking)).pack(side='left', padx=6)
 
         # 步骤表
         gridf = tk.Frame(self.root, bg='#efefef')
@@ -318,6 +353,50 @@ class Interface(InterfaceBase):
                     self.text_write('手机号为空，已跳过输入')
 
         self.text_write('执行完成（演练模式未提交）' if dry else '执行完成')
+
+    # ---------------- 定时预约报名（卡点自动执行） ----------------
+    def _fill_spin(self, dt):
+        self.spin['year'].set(dt.year)
+        self.spin['month'].set(dt.month)
+        self.spin['day'].set(dt.day)
+        self.spin['hour'].set(dt.hour)
+        self.spin['minute'].set(dt.minute)
+        self.spin['second'].set(dt.second)
+
+    def _read_spin(self):
+        try:
+            return datetime(int(self.spin['year'].get()), int(self.spin['month'].get()),
+                            int(self.spin['day'].get()), int(self.spin['hour'].get()),
+                            int(self.spin['minute'].get()), int(self.spin['second'].get()))
+        except Exception:
+            return None
+
+    def _set_now(self):
+        self._fill_spin(datetime.now())
+
+    def _shift(self, seconds):
+        base = self._read_spin() or datetime.now()
+        self._fill_spin(base + timedelta(seconds=seconds))
+
+    def scheduled_booking(self):
+        target = self._read_spin()
+        if target is None:
+            self.text_write('时间无效，请检查年月日时分秒')
+            return
+        if target <= datetime.now():
+            self.text_write('预约时间需晚于当前时间')
+            return
+        self.text_write(f'已设定 {target:%Y-%m-%d %H:%M:%S} 自动报名，等待中...（ESC 取消）')
+        while True:
+            left = (target - datetime.now()).total_seconds()
+            if left <= 0:
+                break
+            self.text_write(f'倒计时 {int(left)} 秒 → {target:%H:%M:%S}')
+            if self.exit(1):   # 每秒检查 ESC/停止
+                self.text_write('已取消定时预约')
+                return
+        self.text_write('到达预约时间，开始报名！')
+        self.run_from_step(STEPS[0][0])
 
 
 if __name__ == '__main__':
