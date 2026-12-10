@@ -24,7 +24,9 @@ class InterfaceBase:
         self.button_width = int(22 * self.config.resolution_ratio[0])  # 按钮宽度
         self.text_width = int(25 * self.config.resolution_ratio[0])  # 文本行宽度
         self.root = tk.Tk()
-        t = threading.Thread(target=self.keyboard)
+        self.root.protocol('WM_DELETE_WINDOW', self.close_app)  # 关窗时优雅退出，避免进程残留
+        self.listener = None
+        t = threading.Thread(target=self.keyboard, daemon=True)
         t.start()
 
     def draw_windows(self, title: str, botton_name: list, botton_func: list, func_args: list=[]):
@@ -91,8 +93,22 @@ class InterfaceBase:
             if key == keyboard.Key.esc:
                 self.stop_process()
                 print('按下了esc')
-        with keyboard.Listener(on_press=is_esc) as listener:
-            listener.join()
+        self.listener = keyboard.Listener(on_press=is_esc)
+        self.listener.start()
+        self.listener.join()
+
+    # 关闭窗口：停掉键盘监听并销毁窗口，确保解释器能退出、PowerShell 回到提示符
+    def close_app(self):
+        self.need_close = True
+        try:
+            if self.listener is not None:
+                self.listener.stop()
+        except Exception:
+            pass
+        try:
+            self.root.destroy()
+        except Exception:
+            pass
 
     def a(self):
         for i in range(100):
@@ -104,11 +120,11 @@ class InterfaceBase:
         if self.executing and args[0] != self.stop_process:
             self.text_write("请等待该进程结束或按下停止键")
             return
-        t = threading.Thread(target=func, args=args, kwargs=kwargs)
+        t = threading.Thread(target=func, args=args, kwargs=kwargs, daemon=True)
         t.start()
 
     def wrapper(self, func, *args, **kwargs):
-        print(threading.activeCount())
+        print(threading.active_count())
         if func != self.stop_process:
             self.executing = True
             func(*args, **kwargs)

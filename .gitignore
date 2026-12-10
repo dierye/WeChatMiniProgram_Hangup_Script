@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+
+# Booking 运行时/本机产物，不入库
+examples/Booking/coords.json
+examples/Booking/last_locate.png
+examples/Booking/imgs/2560+1600/full_screen.png
+examples/Booking/imgs/2560+1600/top_tab_bar.png
